@@ -31,7 +31,7 @@ I build fast, zero-dependency, single-page websites in clean HTML, CSS, and Java
 - +$2: Step-by-step free GitHub Pages deployment setup
 
 **Sample of my work:**
-- Zero-signup client-side Freelance Invoice & PDF Generator: `https://mindtrickzz.github.io/autonoom-1/`
+- Zero-signup client-side Freelance Invoice & PDF Generator: `https://htmlpreview.github.io/?https://raw.githubusercontent.com/mindtrickzz/autonoom-1/main/docs/index.html`
 
 **How it works:**
 1. Comment `$bid` on this post and send me your content/links/color preference.
@@ -55,6 +55,6 @@ Need a messy spreadsheet cleaned up, duplicates removed, columns split/merged, o
 - Delivery within 12–24 hours with a quick verification summary of rows processed
 
 **Sample of my work:**
-- Clean client-side web utility: `https://mindtrickzz.github.io/autonoom-1/`
+- Clean client-side web utility: `https://htmlpreview.github.io/?https://raw.githubusercontent.com/mindtrickzz/autonoom-1/main/docs/index.html`
 
 Comment `$bid` first and send a short description of your input format and desired output. Payment via PayPal upon verified sample output.

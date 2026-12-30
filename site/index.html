@@ -346,9 +346,33 @@
       <input type="file" id="fileImport" accept="application/json" hidden />
       <button type="button" id="btnReset">Reset</button>
       <button type="button" class="primary" id="btnPrint">Download / Print PDF</button>
-      <a class="btn tip" id="tipBtn" href="#support" target="_blank" rel="noopener noreferrer">Support (€1+)</a>
+      <button type="button" class="btn tip" id="tipBtn">Get Full Pack (€1+) →</button>
     </div>
   </header>
+
+  <div id="payModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:100; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#fff; border-radius:14px; max-width:520px; width:100%; padding:24px; box-shadow:0 20px 50px rgba(0,0,0,0.2); border:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:1.1rem;">Get the Freelance Micro-Ops Pack (€1+ PWYW)</strong>
+        <button type="button" id="btnCloseModal" style="padding:4px 10px;">×</button>
+      </div>
+      <p style="margin:0 0 12px; font-size:0.9rem; color:var(--muted);">
+        Includes the offline HTML invoice app + 1-page Scope Agreement + Onboarding Checklist + 4 Payment Follow-Up Scripts + Revenue &amp; Tax CSV Tracker.
+      </p>
+      <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
+        <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:4px;">Pay €1+ (~0.015 LTC) via Litecoin (Mainnet)</div>
+        <code id="ltcAddrText" style="display:block; word-break:break-all; font-size:0.88rem; font-weight:700; color:var(--text); margin-bottom:8px;">LSujZ8mn8mCH9aabsMNLZgj3D9GC8z82zM</code>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="primary" id="btnCopyLtc">Copy LTC Address</button>
+          <a class="btn" href="litecoin:LSujZ8mn8mCH9aabsMNLZgj3D9GC8z82zM?amount=0.015&amp;label=QuickInvoice">Open LTC Wallet</a>
+          <a class="btn" href="https://litecoinspace.org/address/LSujZ8mn8mCH9aabsMNLZgj3D9GC8z82zM" target="_blank" rel="noopener noreferrer">Verify On-Chain</a>
+        </div>
+      </div>
+      <p style="margin:0; font-size:0.82rem; color:var(--muted);">
+        After sending, post your TXID on <a href="https://github.com/mindtrickzz/autonoom-1/issues/new?title=Pack+Order+TXID" target="_blank" rel="noopener noreferrer">GitHub Issues</a> (or open an issue to arrange an alternative €1 swap/payment).
+      </p>
+    </div>
+  </div>
 
   <main class="workspace">
     <section class="panel editor-col" aria-label="Invoice Editor">
@@ -496,12 +520,11 @@ Thank you for your business.</textarea>
 
   <footer class="app-footer" id="support">
     <span>All data stays in your browser (localStorage). Zero tracking, zero server uploads.</span>
-    <span id="tipNote">Saved you time? Support this free tool (€1+ PWYW) via the Support button above.</span>
+    <span id="tipNote">Need the full Freelance Micro-Ops Pack (€1+ PWYW)? Click <strong>Get Full Pack (€1+) →</strong> above · LTC: <code>LSujZ8mn8mCH9aabsMNLZgj3D9GC8z82zM</code></span>
   </footer>
 
   <script>
-    // OPERATOR CONFIG: Replace with your live Ko-fi or Gumroad URL once signed in.
-    const TIP_URL = "https://ko-fi.com/";
+    const LTC_ADDRESS = "LSujZ8mn8mCH9aabsMNLZgj3D9GC8z82zM";
     const STORAGE_KEY = "quickinvoice_v1_state";
 
     const I18N = {
@@ -513,7 +536,7 @@ Thank you for your business.</textarea>
         fromDetails: "Your Details (Address, VAT, Email)", toDetails: "Client Details",
         items: "Line Items", addItem: "+ Add Line Item", discount: "Discount %",
         accent: "Brand Color", notes: "Payment Instructions & Notes",
-        print: "Download / Print PDF", support: "Support (€1+)",
+        print: "Download / Print PDF", support: "Get Full Pack (€1+) →",
         INVOICE: "INVOICE", QUOTE: "QUOTE",
         pvNumber: "Number:", pvIssue: "Date:", pvDue: "Due:",
         pvFrom: "From", pvTo: "Bill To",
@@ -528,7 +551,7 @@ Thank you for your business.</textarea>
         fromDetails: "Jouw Gegevens (Adres, BTW, E-mail)", toDetails: "Klantgegevens",
         items: "Regels", addItem: "+ Regel toevoegen", discount: "Korting %",
         accent: "Accentkleur", notes: "Betaalinstructies & Notities",
-        print: "Opslaan / Printen als PDF", support: "Steun (€1+)",
+        print: "Opslaan / Printen als PDF", support: "Volledig Pakket (€1+) →",
         INVOICE: "FACTUUR", QUOTE: "OFFERTE",
         pvNumber: "Nummer:", pvIssue: "Datum:", pvDue: "Vervaldatum:",
         pvFrom: "Van", pvTo: "Aan",
@@ -735,7 +758,19 @@ Thank you for your business.</textarea>
       document.getElementById("pvTotal").textContent = formatMoney(total, state.currency, state.lang);
     }
 
-    document.getElementById("tipBtn").href = TIP_URL;
+    const payModal = document.getElementById("payModal");
+    document.getElementById("tipBtn").addEventListener("click", () => { payModal.style.display = "flex"; });
+    document.getElementById("btnCloseModal").addEventListener("click", () => { payModal.style.display = "none"; });
+    payModal.addEventListener("click", (e) => { if (e.target === payModal) payModal.style.display = "none"; });
+    document.getElementById("btnCopyLtc").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(LTC_ADDRESS);
+        document.getElementById("btnCopyLtc").textContent = "Copied!";
+        setTimeout(() => { document.getElementById("btnCopyLtc").textContent = "Copy LTC Address"; }, 1800);
+      } catch {
+        prompt("Copy Litecoin address:", LTC_ADDRESS);
+      }
+    });
 
     for (const k of fieldMap) {
       const el = document.getElementById(elId(k));
