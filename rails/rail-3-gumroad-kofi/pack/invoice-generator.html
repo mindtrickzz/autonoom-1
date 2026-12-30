@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickInvoice — Free Offline Invoice &amp; Quote PDF Generator</title>
+  <meta name="description" content="Create clean, watermark-free freelance invoices and quotes in seconds. 100% client-side, zero signup, EUR/USD/GBP + VAT/BTW, instant PDF print." />
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f7;
+      --border: #dde2ec;
+      --text: #141824;
+      --muted: #5b6478;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #dc2626;
+      --radius: 12px;
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header.topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+    }
+    .brand small {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-left: 6px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, .btn {
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover, .btn:hover { background: var(--surface-alt); }
+    button.primary, .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover, .btn.primary:hover { background: var(--accent-hover); }
+    .btn.tip {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    .btn.tip:hover { background: #fde68a; }
+
+    main.workspace {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+      display: grid;
+      grid-template-columns: minmax(340px, 460px) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      main.workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    input, select, textarea {
+      font: inherit;
+      font-size: 0.9rem;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      width: 100%;
+    }
+    textarea { resize: vertical; min-height: 62px; }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.25);
+      border-color: var(--accent);
+    }
+
+    .items-editor {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .item-row {
+      display: grid;
+      grid-template-columns: 1fr 68px 88px 34px;
+      gap: 6px;
+      align-items: center;
+    }
+    .item-row button.remove {
+      padding: 6px 0;
+      justify-content: center;
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    .item-row button.remove:hover { background: #fee2e2; }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+
+    /* Live Invoice Paper */
+    .paper {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 44px;
+      min-height: 760px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .inv-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+    .inv-title {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--accent);
+    }
+    .inv-meta {
+      text-align: right;
+      font-size: 0.9rem;
+    }
+    .inv-meta div { margin-bottom: 3px; }
+    .inv-meta span { color: var(--muted); margin-right: 6px; }
+
+    .parties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 30px;
+      padding: 16px;
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px solid #eef2f7;
+    }
+    .party-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .party-name { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+    .party-details { white-space: pre-line; font-size: 0.88rem; color: #334155; }
+
+    table.inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+    }
+    table.inv-table th {
+      text-align: left;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 2px solid var(--text);
+      padding: 10px 8px;
+    }
+    table.inv-table td {
+      padding: 12px 8px;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 0.92rem;
+    }
+    table.inv-table th.num, table.inv-table td.num { text-align: right; }
+
+    .totals-wrap {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 28px;
+    }
+    .totals {
+      width: 280px;
+      font-size: 0.92rem;
+    }
+    .totals .row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .totals .row.grand {
+      font-size: 1.15rem;
+      font-weight: 800;
+      border-top: 2px solid var(--text);
+      border-bottom: none;
+      padding-top: 10px;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .inv-notes {
+      border-top: 1px solid #e5e7eb;
+      padding-top: 16px;
+      font-size: 0.86rem;
+      color: #475569;
+      white-space: pre-line;
+    }
+
+    footer.app-footer {
+      max-width: 1280px;
+      margin: 0 auto 36px;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    @media print {
+      body { background: #fff; }
+      header.topbar, .editor-col, footer.app-footer { display: none !important; }
+      main.workspace { display: block; margin: 0; padding: 0; max-width: none; }
+      .paper {
+        border: none;
+        box-shadow: none;
+        border-radius: 0;
+        padding: 0;
+        min-height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">Q</div>
+      <span>QuickInvoice</span>
+      <small id="ui-tagline">100% Local · No Signup · No Watermark</small>
+    </div>
+    <div class="toolbar">
+      <select id="langSelect" aria-label="Language" style="width:auto">
+        <option value="en">EN</option>
+        <option value="nl">NL</option>
+      </select>
+      <button type="button" id="btnExportJson">Export JSON</button>
+      <button type="button" id="btnImportJson">Import JSON</button>
+      <input type="file" id="fileImport" accept="application/json" hidden />
+      <button type="button" id="btnReset">Reset</button>
+      <button type="button" class="primary" id="btnPrint">Download / Print PDF</button>
+      <a class="btn tip" id="tipBtn" href="#support" target="_blank" rel="noopener noreferrer">Support (€1+)</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel editor-col" aria-label="Invoice Editor">
+      <h2 id="lbl-doc">Document</h2>
+      <div class="grid-3">
+        <div class="field">
+          <label for="docType" id="lbl-type">Type</label>
+          <select id="docType">
+            <option value="INVOICE">Invoice</option>
+            <option value="QUOTE">Quote</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="currency" id="lbl-currency">Currency</label>
+          <select id="currency">
+            <option value="EUR">EUR (€)</option>
+            <option value="USD">USD ($)</option>
+            <option value="GBP">GBP (£)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="taxRate" id="lbl-tax">VAT / Tax %</label>
+          <input id="taxRate" type="number" min="0" max="100" step="0.5" value="21" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="docNumber" id="lbl-number">Number</label>
+          <input id="docNumber" type="text" value="INV-2026-001" />
+        </div>
+        <div class="field">
+          <label for="issueDate" id="lbl-issue">Issue Date</label>
+          <input id="issueDate" type="date" />
+        </div>
+        <div class="field">
+          <label for="dueDate" id="lbl-due">Due Date</label>
+          <input id="dueDate" type="date" />
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <h2 id="lbl-parties">Sender &amp; Client</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="fromName" id="lbl-from-name">Your Name / Studio</label>
+          <input id="fromName" type="text" value="Alex Studio" />
+        </div>
+        <div class="field">
+          <label for="toName" id="lbl-to-name">Client Name</label>
+          <input id="toName" type="text" value="Acme Corp" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="fromDetails" id="lbl-from-details">Your Details (Address, VAT, Email)</label>
+          <textarea id="fromDetails">Amsterdam, NL
+VAT: NL000000000B01
+billing@example.com</textarea>
+        </div>
+        <div class="field">
+          <label for="toDetails" id="lbl-to-details">Client Details</label>
+          <textarea id="toDetails">Attn: Finance Team
+123 Main Street
+finance@acme.example</textarea>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <h2 id="lbl-items">Line Items</h2>
+      <div id="itemsEditor" class="items-editor"></div>
+      <button type="button" id="btnAddItem" style="width:100%; justify-content:center;">+ Add Line Item</button>
+
+      <div class="divider"></div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="discountPct" id="lbl-discount">Discount %</label>
+          <input id="discountPct" type="number" min="0" max="100" step="0.5" value="0" />
+        </div>
+        <div class="field">
+          <label for="accentColor" id="lbl-accent">Brand Color</label>
+          <input id="accentColor" type="color" value="#2563eb" style="height:38px; padding:3px;" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="notes" id="lbl-notes">Payment Instructions &amp; Notes</label>
+        <textarea id="notes">Please transfer the total within 14 days.
+IBAN: NL00BANK0123456789 · Reference: INV-2026-001
+Thank you for your business.</textarea>
+      </div>
+    </section>
+
+    <section class="paper" aria-label="Invoice Preview">
+      <div>
+        <div class="inv-header">
+          <div>
+            <h1 class="inv-title" id="pvDocTitle">INVOICE</h1>
+            <div style="color:var(--muted); font-size:0.9rem; margin-top:4px;" id="pvFromTop"></div>
+          </div>
+          <div class="inv-meta">
+            <div><span id="pvLblNumber">Number:</span><strong id="pvNumber"></strong></div>
+            <div><span id="pvLblIssue">Date:</span><strong id="pvIssue"></strong></div>
+            <div><span id="pvLblDue">Due:</span><strong id="pvDue"></strong></div>
+          </div>
+        </div>
+
+        <div class="parties">
+          <div>
+            <div class="party-label" id="pvLblFrom">From</div>
+            <div class="party-name" id="pvFromName"></div>
+            <div class="party-details" id="pvFromDetails"></div>
+          </div>
+          <div>
+            <div class="party-label" id="pvLblTo">Bill To</div>
+            <div class="party-name" id="pvToName"></div>
+            <div class="party-details" id="pvToDetails"></div>
+          </div>
+        </div>
+
+        <table class="inv-table">
+          <thead>
+            <tr>
+              <th id="pvColDesc">Description</th>
+              <th class="num" style="width:80px;" id="pvColQty">Qty</th>
+              <th class="num" style="width:120px;" id="pvColRate">Rate</th>
+              <th class="num" style="width:130px;" id="pvColAmt">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="pvItemsBody"></tbody>
+        </table>
+
+        <div class="totals-wrap">
+          <div class="totals">
+            <div class="row"><span id="pvLblSubtotal">Subtotal</span><span id="pvSubtotal"></span></div>
+            <div class="row" id="pvDiscountRow" style="display:none;"><span id="pvLblDiscount">Discount</span><span id="pvDiscount"></span></div>
+            <div class="row"><span id="pvLblTax">VAT (21%)</span><span id="pvTax"></span></div>
+            <div class="row grand"><span id="pvLblTotal">Total Due</span><span id="pvTotal"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="inv-notes" id="pvNotes"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer" id="support">
+    <span>All data stays in your browser (localStorage). Zero tracking, zero server uploads.</span>
+    <span id="tipNote">Saved you time? Support this free tool (€1+ PWYW) via the Support button above.</span>
+  </footer>
+
+  <script>
+    // OPERATOR CONFIG: Replace with your live Ko-fi or Gumroad URL once signed in.
+    const TIP_URL = "https://ko-fi.com/";
+    const STORAGE_KEY = "quickinvoice_v1_state";
+
+    const I18N = {
+      en: {
+        tagline: "100% Local · No Signup · No Watermark",
+        doc: "Document", type: "Type", currency: "Currency", tax: "VAT / Tax %",
+        number: "Number", issue: "Issue Date", due: "Due Date",
+        parties: "Sender & Client", fromName: "Your Name / Studio", toName: "Client Name",
+        fromDetails: "Your Details (Address, VAT, Email)", toDetails: "Client Details",
+        items: "Line Items", addItem: "+ Add Line Item", discount: "Discount %",
+        accent: "Brand Color", notes: "Payment Instructions & Notes",
+        print: "Download / Print PDF", support: "Support (€1+)",
+        INVOICE: "INVOICE", QUOTE: "QUOTE",
+        pvNumber: "Number:", pvIssue: "Date:", pvDue: "Due:",
+        pvFrom: "From", pvTo: "Bill To",
+        colDesc: "Description", colQty: "Qty", colRate: "Rate", colAmt: "Amount",
+        subtotal: "Subtotal", discountLbl: "Discount", taxLbl: "VAT", totalDue: "Total Due"
+      },
+      nl: {
+        tagline: "100% Lokaal · Geen Account · Geen Watermerk",
+        doc: "Document", type: "Type", currency: "Valuta", tax: "BTW %",
+        number: "Nummer", issue: "Factuurdatum", due: "Vervaldatum",
+        parties: "Afzender & Klant", fromName: "Jouw Naam / Bedrijf", toName: "Klantnaam",
+        fromDetails: "Jouw Gegevens (Adres, BTW, E-mail)", toDetails: "Klantgegevens",
+        items: "Regels", addItem: "+ Regel toevoegen", discount: "Korting %",
+        accent: "Accentkleur", notes: "Betaalinstructies & Notities",
+        print: "Opslaan / Printen als PDF", support: "Steun (€1+)",
+        INVOICE: "FACTUUR", QUOTE: "OFFERTE",
+        pvNumber: "Nummer:", pvIssue: "Datum:", pvDue: "Vervaldatum:",
+        pvFrom: "Van", pvTo: "Aan",
+        colDesc: "Omschrijving", colQty: "Aantal", colRate: "Tarief", colAmt: "Bedrag",
+        subtotal: "Subtotaal", discountLbl: "Korting", taxLbl: "BTW", totalDue: "Totaal te voldoen"
+      }
+    };
+
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+    const plusDaysISO = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
+
+    const defaultState = () => ({
+      lang: "en",
+      docType: "INVOICE",
+      currency: "EUR",
+      taxRate: 21,
+      discountPct: 0,
+      accentColor: "#2563eb",
+      docNumber: "INV-2026-001",
+      issueDate: todayISO(),
+      dueDate: plusDaysISO(14),
+      fromName: "Alex Studio",
+      fromDetails: "Amsterdam, NL\nVAT: NL000000000B01\nbilling@example.com",
+      toName: "Acme Corp",
+      toDetails: "Attn: Finance Team\n123 Main Street\nfinance@acme.example",
+      notes: "Please transfer the total within 14 days.\nIBAN: NL00BANK0123456789 · Reference: INV-2026-001\nThank you for your business.",
+      items: [
+        { desc: "One-page responsive landing page (HTML/CSS/JS)", qty: 1, rate: 150 },
+        { desc: "Deployment setup & mobile QA", qty: 1, rate: 50 }
+      ]
+    });
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed, items: Array.isArray(parsed.items) && parsed.items.length ? parsed.items : defaultState().items };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function formatMoney(amount, currency, lang) {
+      const locale = lang === "nl" ? "nl-NL" : "en-US";
+      return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount || 0);
+    }
+
+    const fieldMap = ["lang", "docType", "currency", "taxRate", "discountPct", "accentColor", "docNumber", "issueDate", "dueDate", "fromName", "fromDetails", "toName", "toDetails", "notes"];
+    const elId = (k) => (k === "lang" ? "langSelect" : k);
+
+    function syncInputsFromState() {
+      for (const k of fieldMap) {
+        const el = document.getElementById(elId(k));
+        if (el) el.value = state[k];
+      }
+      renderItemsEditor();
+    }
+
+    function renderItemsEditor() {
+      const box = document.getElementById("itemsEditor");
+      box.innerHTML = "";
+      state.items.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "item-row";
+
+        const desc = document.createElement("input");
+        desc.type = "text";
+        desc.placeholder = "Service description";
+        desc.value = item.desc;
+        desc.addEventListener("input", (e) => { state.items[idx].desc = e.target.value; updatePreview(); });
+
+        const qty = document.createElement("input");
+        qty.type = "number";
+        qty.min = "0";
+        qty.step = "0.5";
+        qty.value = item.qty;
+        qty.addEventListener("input", (e) => { state.items[idx].qty = parseFloat(e.target.value) || 0; updatePreview(); });
+
+        const rate = document.createElement("input");
+        rate.type = "number";
+        rate.min = "0";
+        rate.step = "0.01";
+        rate.value = item.rate;
+        rate.addEventListener("input", (e) => { state.items[idx].rate = parseFloat(e.target.value) || 0; updatePreview(); });
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "remove";
+        del.textContent = "×";
+        del.title = "Remove line";
+        del.addEventListener("click", () => {
+          if (state.items.length > 1) {
+            state.items.splice(idx, 1);
+            renderItemsEditor();
+            updatePreview();
+          }
+        });
+
+        row.append(desc, qty, rate, del);
+        box.appendChild(row);
+      });
+    }
+
+    function applyI18n() {
+      const t = I18N[state.lang] || I18N.en;
+      document.getElementById("ui-tagline").textContent = t.tagline;
+      document.getElementById("lbl-doc").textContent = t.doc;
+      document.getElementById("lbl-type").textContent = t.type;
+      document.getElementById("lbl-currency").textContent = t.currency;
+      document.getElementById("lbl-tax").textContent = t.tax;
+      document.getElementById("lbl-number").textContent = t.number;
+      document.getElementById("lbl-issue").textContent = t.issue;
+      document.getElementById("lbl-due").textContent = t.due;
+      document.getElementById("lbl-parties").textContent = t.parties;
+      document.getElementById("lbl-from-name").textContent = t.fromName;
+      document.getElementById("lbl-to-name").textContent = t.toName;
+      document.getElementById("lbl-from-details").textContent = t.fromDetails;
+      document.getElementById("lbl-to-details").textContent = t.toDetails;
+      document.getElementById("lbl-items").textContent = t.items;
+      document.getElementById("btnAddItem").textContent = t.addItem;
+      document.getElementById("lbl-discount").textContent = t.discount;
+      document.getElementById("lbl-accent").textContent = t.accent;
+      document.getElementById("lbl-notes").textContent = t.notes;
+      document.getElementById("btnPrint").textContent = t.print;
+      document.getElementById("tipBtn").textContent = t.support;
+
+      document.getElementById("pvLblNumber").textContent = t.pvNumber;
+      document.getElementById("pvLblIssue").textContent = t.pvIssue;
+      document.getElementById("pvLblDue").textContent = t.pvDue;
+      document.getElementById("pvLblFrom").textContent = t.pvFrom;
+      document.getElementById("pvLblTo").textContent = t.pvTo;
+      document.getElementById("pvColDesc").textContent = t.colDesc;
+      document.getElementById("pvColQty").textContent = t.colQty;
+      document.getElementById("pvColRate").textContent = t.colRate;
+      document.getElementById("pvColAmt").textContent = t.colAmt;
+      document.getElementById("pvLblSubtotal").textContent = t.subtotal;
+      document.getElementById("pvLblTotal").textContent = t.totalDue;
+    }
+
+    function updatePreview() {
+      saveState();
+      applyI18n();
+      const t = I18N[state.lang] || I18N.en;
+      document.documentElement.style.setProperty("--accent", state.accentColor || "#2563eb");
+
+      document.getElementById("pvDocTitle").textContent = t[state.docType] || state.docType;
+      document.getElementById("pvFromTop").textContent = state.fromName;
+      document.getElementById("pvNumber").textContent = state.docNumber;
+      document.getElementById("pvIssue").textContent = state.issueDate;
+      document.getElementById("pvDue").textContent = state.dueDate;
+      document.getElementById("pvFromName").textContent = state.fromName;
+      document.getElementById("pvFromDetails").textContent = state.fromDetails;
+      document.getElementById("pvToName").textContent = state.toName;
+      document.getElementById("pvToDetails").textContent = state.toDetails;
+      document.getElementById("pvNotes").textContent = state.notes;
+
+      const tbody = document.getElementById("pvItemsBody");
+      tbody.innerHTML = "";
+      let subtotal = 0;
+      for (const item of state.items) {
+        const amt = (Number(item.qty) || 0) * (Number(item.rate) || 0);
+        subtotal += amt;
+        const tr = document.createElement("tr");
+        const tdDesc = document.createElement("td");
+        tdDesc.textContent = item.desc || "-";
+        const tdQty = document.createElement("td");
+        tdQty.className = "num";
+        tdQty.textContent = String(item.qty);
+        const tdRate = document.createElement("td");
+        tdRate.className = "num";
+        tdRate.textContent = formatMoney(item.rate, state.currency, state.lang);
+        const tdAmt = document.createElement("td");
+        tdAmt.className = "num";
+        tdAmt.textContent = formatMoney(amt, state.currency, state.lang);
+        tr.append(tdDesc, tdQty, tdRate, tdAmt);
+        tbody.appendChild(tr);
+      }
+
+      const discPct = Math.max(0, Math.min(100, Number(state.discountPct) || 0));
+      const discAmt = subtotal * (discPct / 100);
+      const taxable = subtotal - discAmt;
+      const taxPct = Math.max(0, Number(state.taxRate) || 0);
+      const taxAmt = taxable * (taxPct / 100);
+      const total = taxable + taxAmt;
+
+      document.getElementById("pvSubtotal").textContent = formatMoney(subtotal, state.currency, state.lang);
+      const discRow = document.getElementById("pvDiscountRow");
+      if (discPct > 0) {
+        discRow.style.display = "flex";
+        document.getElementById("pvLblDiscount").textContent = `${t.discountLbl} (${discPct}%)`;
+        document.getElementById("pvDiscount").textContent = "-" + formatMoney(discAmt, state.currency, state.lang);
+      } else {
+        discRow.style.display = "none";
+      }
+      document.getElementById("pvLblTax").textContent = `${t.taxLbl} (${taxPct}%)`;
+      document.getElementById("pvTax").textContent = formatMoney(taxAmt, state.currency, state.lang);
+      document.getElementById("pvTotal").textContent = formatMoney(total, state.currency, state.lang);
+    }
+
+    document.getElementById("tipBtn").href = TIP_URL;
+
+    for (const k of fieldMap) {
+      const el = document.getElementById(elId(k));
+      if (!el) continue;
+      const evt = el.tagName === "SELECT" || el.type === "date" || el.type === "color" ? "change" : "input";
+      el.addEventListener(evt, (e) => {
+        state[k] = el.type === "number" ? parseFloat(e.target.value) || 0 : e.target.value;
+        updatePreview();
+      });
+    }
+
+    document.getElementById("btnAddItem").addEventListener("click", () => {
+      state.items.push({ desc: "", qty: 1, rate: 0 });
+      renderItemsEditor();
+      updatePreview();
+    });
+
+    document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      state = defaultState();
+      syncInputsFromState();
+      updatePreview();
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${state.docNumber || "invoice"}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById("btnImportJson").addEventListener("click", () => {
+      document.getElementById("fileImport").click();
+    });
+
+    document.getElementById("fileImport").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(String(reader.result));
+          state = { ...defaultState(), ...imported };
+          syncInputsFromState();
+          updatePreview();
+        } catch {
+          alert("Invalid JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    syncInputsFromState();
+    updatePreview();
+  </script>
+</body>
+</html>

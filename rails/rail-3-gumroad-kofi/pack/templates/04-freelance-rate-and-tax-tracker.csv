@@ -1,0 +1,2 @@
+Date,InvoiceNumber,Client,Description,Currency,GrossAmount,VATRatePct,VATAmount,NetRevenue,TaxReserve30Pct,Status,PaidDate
+2026-12-30,INV-2026-001,Example Client,One-page landing page,EUR,150.00,21,31.50,150.00,45.00,Draft,
